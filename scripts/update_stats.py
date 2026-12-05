@@ -1,8 +1,10 @@
-"""Render assets/stats.svg: total contributions, longest streak and top languages in one panel.
+"""Render assets/stats.svg (and a stacked stats-narrow.svg): total contributions, longest streak and top languages.
 
-Reads GitHub's public contribution calendar and REST API, so it needs no token.
+Reads GitHub's public contribution calendar and REST API. No token needed; GITHUB_TOKEN,
+if set (as in Actions), only raises the API rate limit.
 """
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -12,13 +14,18 @@ from pathlib import Path
 
 USER = "yutonghe96"
 OUT = Path(__file__).resolve().parent.parent / "assets" / "stats.svg"
+OUT_NARROW = OUT.with_name("stats-narrow.svg")  # stacked layout for small screens
 TOP_N = 5
 EXCLUDE = set()  # language names to leave out, e.g. {"Jupyter Notebook"}
 
 
 
 def get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "profile-stats"})
+    headers = {"User-Agent": "profile-stats"}
+    # In Actions, authenticate API calls: shared runner IPs exhaust the anonymous 60/hour limit
+    if os.environ.get("GITHUB_TOKEN") and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req) as r:
         return r.read()
 
@@ -105,40 +112,52 @@ def fmt(d: date) -> str:
     return d.strftime("%b %-d, %Y")
 
 
-def render(total, first_day, streak, langs) -> str:
-    W, H = 840, 180
-    col = W / 3
+def render(total, first_day, streak, langs, narrow=False) -> str:
+    """One panel with three sections: side by side, or stacked in rows when narrow."""
     bg, border, fg, muted, accent = "#0d1117", "#30363d", "#c9d1d9", "#8b949e", "#58a6ff"
+    if narrow:
+        W, rows = 360, (120, 120, 180)
+        tops = [sum(rows[:i]) for i in range(3)]
+        boxes = [(0, t, W, h) for t, h in zip(tops, rows)]
+        H = sum(rows)
+        dividers = [(30, t, W - 30, t) for t in tops[1:]]
+    else:
+        W, H = 840, 180
+        col = W / 3
+        boxes = [(i * col, 0, col, H) for i in range(3)]
+        dividers = [(col * i, 35, col * i, H - 35) for i in (1, 2)]
 
-    def stat(cx, value, label, sub):
+    def stat(box, value, label, sub):
+        x, y, w, h = box
+        cx, cy = x + w / 2, y + h / 2
         return (
-            f'<text x="{cx}" y="78" class="big">{escape(value)}</text>'
-            f'<text x="{cx}" y="110" class="label">{escape(label)}</text>'
-            f'<text x="{cx}" y="134" class="sub">{escape(sub)}</text>'
+            f'<text x="{cx}" y="{cy - 12}" class="big">{escape(value)}</text>'
+            f'<text x="{cx}" y="{cy + 20}" class="label">{escape(label)}</text>'
+            f'<text x="{cx}" y="{cy + 44}" class="sub">{escape(sub)}</text>'
         )
 
     n, s, e = streak
     streak_sub = f"{fmt(s)} – {fmt(e)}" if n else "—"
     parts = [
-        stat(col / 2, f"{total:,}", "Total Contributions", f"{fmt(first_day)} – Present"),
-        f'<line x1="{col}" y1="35" x2="{col}" y2="{H - 35}" stroke="{border}"/>',
-        stat(col * 1.5, f"{n:,}", "Longest Streak", streak_sub),
-        f'<line x1="{col * 2}" y1="35" x2="{col * 2}" y2="{H - 35}" stroke="{border}"/>',
+        stat(boxes[0], f"{total:,}", "Total Contributions", f"{fmt(first_day)} – Present"),
+        stat(boxes[1], f"{n:,}", "Longest Streak", streak_sub),
     ]
+    parts += [f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{border}"/>' for x1, y1, x2, y2 in dividers]
 
     # Top languages: stacked bar plus legend
-    x0, bar_w = col * 2 + 25, col - 50
-    parts.append(f'<text x="{x0}" y="38" class="label left">Top Languages</text>')
-    parts.append(f'<clipPath id="bar"><rect x="{x0}" y="50" width="{bar_w}" height="8" rx="4"/></clipPath>')
+    bx, by, bw, _ = boxes[2]
+    x0, bar_w = bx + 25, bw - 50
+    parts.append(f'<text x="{x0}" y="{by + 38}" class="label left">Top Languages</text>')
+    parts.append(f'<clipPath id="bar"><rect x="{x0}" y="{by + 50}" width="{bar_w}" height="8" rx="4"/></clipPath>')
     x, segs = x0, []
     share_total = sum(p for _, p, _ in langs) or 1
     for name, p, color in langs:
         w = bar_w * p / share_total
-        segs.append(f'<rect x="{x:.1f}" y="50" width="{w:.1f}" height="8" fill="{color}"/>')
+        segs.append(f'<rect x="{x:.1f}" y="{by + 50}" width="{w:.1f}" height="8" fill="{color}"/>')
         x += w
     parts.append(f'<g clip-path="url(#bar)">{"".join(segs)}</g>')
     for i, (name, p, color) in enumerate(langs):
-        y = 80 + i * 18
+        y = by + 80 + i * 18
         parts.append(
             f'<circle cx="{x0 + 5}" cy="{y - 4}" r="5" fill="{color}"/>'
             f'<text x="{x0 + 16}" y="{y}" class="lang">{escape(name)}</text>'
@@ -166,5 +185,7 @@ if __name__ == "__main__":
     total = sum(n for _, n in days)
     first = next((d for d, n in days if n), days[0][0])
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(render(total, first, longest_streak(days), top_languages()))
-    print(f"wrote {OUT}")
+    streak, langs = longest_streak(days), top_languages()
+    OUT.write_text(render(total, first, streak, langs))
+    OUT_NARROW.write_text(render(total, first, streak, langs, narrow=True))
+    print(f"wrote {OUT} and {OUT_NARROW}")
