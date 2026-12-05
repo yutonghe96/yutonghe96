@@ -25,7 +25,7 @@ def uptime(today: date) -> str:
 
 
 today = datetime.now(ZoneInfo("Europe/Stockholm")).date()
-line = f'\n```python\nUptime: "{uptime(today)}"\n```\n'
+line = f"uptime: {uptime(today)}"
 text = README.read_text()
 new = re.sub(
     r"(<!-- UPTIME:START -->).*?(<!-- UPTIME:END -->)",

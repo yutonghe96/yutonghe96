@@ -1,4 +1,4 @@
-name: Update uptime
+name: Update profile
 
 on:
   schedule:
@@ -17,10 +17,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: python scripts/update_uptime.py
+      - run: python scripts/update_stats.py
       - name: Commit if changed
         run: |
-          git diff --quiet && exit 0
+          git add -A
+          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Update uptime"
+          git commit -m "Update uptime and stats"
           git push
