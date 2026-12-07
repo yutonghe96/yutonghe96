@@ -1,8 +1,8 @@
-## 🧑‍💻 Yutong He (<!-- UPTIME:START -->uptime: 30 years, 2 months, 3 days<!-- UPTIME:END -->)
+## 😎 Yutong He (<!-- UPTIME:START -->uptime: 30 years, 2 months, 3 days<!-- UPTIME:END -->)
 
-- 📊 **Senior data scientist** at [Twigeo](https://twigeo.com/): Bayesian geo-experiments, churn analysis, media-mix modeling, time-series forecasting, clustering analysis.
-- 🧬 **Research scientist** at [CUBO Biotechnologies](https://cubobiotechnologies.com/): analytical and numerical methods for DNA data storage.
-- 🌌 **PhD physicist**: Doctoral [research](https://inspirehep.net/authors/1858321) on gravitational waves from primordial magnetic fields and modified gravity at [Stockholm University](https://www.su.se/english/divisions/department-of-astronomy) / [Nordita](https://nordita.org/).
+- 🧮 **Senior data scientist** at [Twigeo](https://twigeo.com/): Bayesian geo-experiments, churn analysis, media-mix modeling, time-series forecasting, clustering analysis.
+- 🧬 **Research scientist** at [CUBO](https://cubobiotechnologies.com/): Computational methods for DNA data storage.
+- 📡 **PhD physicist**: Doctoral [research](https://inspirehep.net/authors/1858321) on gravitational waves from the early universe at [Stockholm University](https://www.su.se/english/divisions/department-of-astronomy) / [Nordita](https://nordita.org/).
 
 ---
 
