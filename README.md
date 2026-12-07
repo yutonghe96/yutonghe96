@@ -1,4 +1,4 @@
-## 🧑‍💻 Yutong He (<!-- UPTIME:START -->uptime: 30 years, 2 months, 2 days<!-- UPTIME:END -->)
+## 🧑‍💻 Yutong He (<!-- UPTIME:START -->uptime: 30 years, 2 months, 3 days<!-- UPTIME:END -->)
 
 - 📊 **Senior data scientist** at [Twigeo](https://twigeo.com/): Bayesian geo-experiments, churn analysis, media-mix modeling, time-series forecasting, clustering analysis.
 - 🧬 **Research scientist** at [CUBO Biotechnologies](https://cubobiotechnologies.com/): analytical and numerical methods for DNA data storage.
